@@ -1,0 +1,6 @@
+{
+  "name": "Antrian Farmasi",
+  "description": "Aplikasi pembuatan nomor antrian farmasi berdasarkan scan QR code dan upload foto barcode dengan rekap otomatis data pasien serta nomor RM per tanggal.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

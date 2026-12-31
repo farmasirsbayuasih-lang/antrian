@@ -1,0 +1,271 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "Profil Petugas Farmasi",
+      "description": "Data profil akun petugas farmasi yang mengelola antrian harian dan rekap nomor RM.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID Firebase Auth pemilik profil."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Alamat email petugas."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nama tampilan petugas."
+        },
+        "unitName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nama unit farmasi atau loket."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["staff", "admin"],
+          "description": "Peran akses pengguna."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan profil (server timestamp)."
+        }
+      },
+      "required": ["uid", "email", "displayName", "unitName", "role", "createdAt", "updatedAt"]
+    },
+    "QueueDaySummary": {
+      "title": "Ringkasan Antrian Harian",
+      "description": "Penghitung nomor urut dan statistik rekap antrian farmasi per tanggal.",
+      "type": "object",
+      "properties": {
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Kunci tanggal format YYYY-MM-DD."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID pemilik data antrian."
+        },
+        "lastSeqNonRacikan": {
+          "type": "integer",
+          "description": "Nomor urut terakhir untuk layanan Non-Racikan (seri A)."
+        },
+        "lastSeqRacikan": {
+          "type": "integer",
+          "description": "Nomor urut terakhir untuk layanan Racikan (seri B)."
+        },
+        "lastSeqPrioritas": {
+          "type": "integer",
+          "description": "Nomor urut terakhir untuk layanan Prioritas (seri P)."
+        },
+        "totalCount": {
+          "type": "integer",
+          "description": "Jumlah seluruh antrian pada tanggal tersebut."
+        },
+        "waitingCount": {
+          "type": "integer",
+          "description": "Jumlah antrian berstatus Menunggu."
+        },
+        "calledCount": {
+          "type": "integer",
+          "description": "Jumlah antrian berstatus Dipanggil."
+        },
+        "completedCount": {
+          "type": "integer",
+          "description": "Jumlah antrian berstatus Selesai."
+        },
+        "cancelledCount": {
+          "type": "integer",
+          "description": "Jumlah antrian berstatus Batal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan pertama pada tanggal tersebut."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir ringkasan harian."
+        }
+      },
+      "required": [
+        "dateKey",
+        "ownerId",
+        "lastSeqNonRacikan",
+        "lastSeqRacikan",
+        "lastSeqPrioritas",
+        "totalCount",
+        "waitingCount",
+        "calledCount",
+        "completedCount",
+        "cancelledCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QueueEntry": {
+      "title": "Entri Antrian Pasien",
+      "description": "Data tiket antrian pasien dan nomor rekam medis hasil scan QR, upload foto barcode, atau input manual.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID pemilik entri."
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Tanggal rekap antrian format YYYY-MM-DD."
+        },
+        "queueNumber": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 12,
+          "pattern": "^[ABP]-\\d{3,4}$",
+          "description": "Nomor antrian tercetak seperti A-001, B-002, P-001."
+        },
+        "sequence": {
+          "type": "integer",
+          "description": "Angka urut antrian per layanan pada tanggal tersebut."
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["Non-Racikan", "Racikan", "Prioritas"],
+          "description": "Jenis layanan obat farmasi."
+        },
+        "noRm": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Nomor Rekam Medis pasien."
+        },
+        "namaPasien": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Nama lengkap pasien."
+        },
+        "tanggalLahir": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "description": "Tanggal lahir pasien bila terbaca di label."
+        },
+        "poliUnit": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "Asal poliklinik atau ruangan pasien."
+        },
+        "jenisPenjamin": {
+          "type": "string",
+          "enum": ["BPJS", "Umum", "Asuransi", "Tidak Diketahui"],
+          "description": "Jenis penjamin atau cara bayar pasien."
+        },
+        "rawBarcode": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Nilai mentah hasil pembacaan QR code atau barcode."
+        },
+        "sourceMethod": {
+          "type": "string",
+          "enum": ["upload_foto", "scan_qr", "manual"],
+          "description": "Metode pencatatan antrian."
+        },
+        "catatan": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300,
+          "description": "Catatan tambahan petugas atau hasil deteksi label."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Menunggu", "Dipanggil", "Selesai", "Batal"],
+          "description": "Status antrian pasien."
+        },
+        "calledCount": {
+          "type": "integer",
+          "description": "Jumlah pemanggilan nomor antrian."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan tiket antrian (server timestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan status terakhir (server timestamp)."
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateKey",
+        "queueNumber",
+        "sequence",
+        "serviceType",
+        "noRm",
+        "namaPasien",
+        "tanggalLahir",
+        "poliUnit",
+        "jenisPenjamin",
+        "rawBarcode",
+        "sourceMethod",
+        "catatan",
+        "status",
+        "calledCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Profil petugas farmasi yang terautentikasi."
+    },
+    "/users/{userId}/queueDays/{dateKey}": {
+      "schema": {
+        "$ref": "#/entities/QueueDaySummary"
+      },
+      "description": "Ringkasan dan penghitung urut antrian farmasi per tanggal."
+    },
+    "/users/{userId}/queueDays/{dateKey}/entries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/QueueEntry"
+      },
+      "description": "Daftar entri tiket antrian dan rekap nomor RM pasien pada tanggal tertentu."
+    }
+  }
+}

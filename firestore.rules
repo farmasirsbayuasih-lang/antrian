@@ -1,0 +1,341 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitive helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'farmasi.rsbayuasih@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string
+        && dateKey.size() == 10
+        && dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidStringRange(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNonNegInt(val, maxVal) {
+      return val is int && val >= 0 && val <= maxVal;
+    }
+
+    // Blueprint validation: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'unitName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'unitName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidStringRange(data.email, 3, 200)
+        && isValidStringRange(data.displayName, 1, 120)
+        && isValidStringRange(data.unitName, 1, 120)
+        && data.role in ['staff', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Blueprint validation: QueueDaySummary
+    function isValidQueueDay(data, userId, dateKey) {
+      return data.keys().hasAll([
+          'dateKey',
+          'ownerId',
+          'lastSeqNonRacikan',
+          'lastSeqRacikan',
+          'lastSeqPrioritas',
+          'totalCount',
+          'waitingCount',
+          'calledCount',
+          'completedCount',
+          'cancelledCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'dateKey',
+          'ownerId',
+          'lastSeqNonRacikan',
+          'lastSeqRacikan',
+          'lastSeqPrioritas',
+          'totalCount',
+          'waitingCount',
+          'calledCount',
+          'completedCount',
+          'cancelledCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidDateKey(data.dateKey)
+        && data.dateKey == dateKey
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidNonNegInt(data.lastSeqNonRacikan, 9999)
+        && isValidNonNegInt(data.lastSeqRacikan, 9999)
+        && isValidNonNegInt(data.lastSeqPrioritas, 9999)
+        && isValidNonNegInt(data.totalCount, 30000)
+        && isValidNonNegInt(data.waitingCount, 30000)
+        && isValidNonNegInt(data.calledCount, 30000)
+        && isValidNonNegInt(data.completedCount, 30000)
+        && isValidNonNegInt(data.cancelledCount, 30000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Blueprint validation: QueueEntry
+    function isValidQueueEntry(data, userId, dateKey) {
+      return data.keys().hasAll([
+          'ownerId',
+          'dateKey',
+          'queueNumber',
+          'sequence',
+          'serviceType',
+          'noRm',
+          'namaPasien',
+          'tanggalLahir',
+          'poliUnit',
+          'jenisPenjamin',
+          'rawBarcode',
+          'sourceMethod',
+          'catatan',
+          'status',
+          'calledCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'dateKey',
+          'queueNumber',
+          'sequence',
+          'serviceType',
+          'noRm',
+          'namaPasien',
+          'tanggalLahir',
+          'poliUnit',
+          'jenisPenjamin',
+          'rawBarcode',
+          'sourceMethod',
+          'catatan',
+          'status',
+          'calledCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidDateKey(data.dateKey)
+        && data.dateKey == dateKey
+        && isValidStringRange(data.queueNumber, 5, 12)
+        && data.queueNumber.matches('^[ABP]-\\d{3,4}$')
+        && data.sequence is int
+        && data.sequence >= 1
+        && data.sequence <= 9999
+        && data.serviceType in ['Non-Racikan', 'Racikan', 'Prioritas']
+        && isValidStringRange(data.noRm, 1, 40)
+        && isValidStringRange(data.namaPasien, 1, 160)
+        && isValidStringRange(data.tanggalLahir, 0, 32)
+        && isValidStringRange(data.poliUnit, 0, 100)
+        && data.jenisPenjamin in ['BPJS', 'Umum', 'Asuransi', 'Tidak Diketahui']
+        && isValidStringRange(data.rawBarcode, 0, 300)
+        && data.sourceMethod in ['upload_foto', 'scan_qr', 'manual']
+        && isValidStringRange(data.catatan, 0, 300)
+        && data.status in ['Menunggu', 'Dipanggil', 'Selesai', 'Batal']
+        && isValidNonNegInt(data.calledCount, 50)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'staff' || isAdmin());
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().email == existing().email
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'unitName', 'updatedAt']))
+          || (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'unitName', 'role', 'updatedAt']))
+        );
+
+      allow delete: if false;
+
+      // Subcollection: /users/{userId}/queueDays/{dateKey}
+      match /queueDays/{dateKey} {
+        allow get: if isValidId(userId)
+          && isValidDateKey(dateKey)
+          && (isOwner(userId) || isAdmin());
+
+        allow list: if isVerifiedUser()
+          && ((isOwner(userId) && existing().ownerId == request.auth.uid) || isAdmin());
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidQueueDay(incoming(), userId, dateKey)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isValidQueueDay(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().dateKey == existing().dateKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (isOwner(userId) || isAdmin())
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'lastSeqNonRacikan',
+            'lastSeqRacikan',
+            'lastSeqPrioritas',
+            'totalCount',
+            'waitingCount',
+            'calledCount',
+            'completedCount',
+            'cancelledCount',
+            'updatedAt'
+          ]);
+
+        allow delete: if false;
+
+        // Subcollection: /users/{userId}/queueDays/{dateKey}/entries/{entryId}
+        match /entries/{entryId} {
+          allow get: if isValidId(userId)
+            && isValidDateKey(dateKey)
+            && isValidId(entryId)
+            && (isOwner(userId) || isAdmin());
+
+          allow list: if isVerifiedUser()
+            && isValidDateKey(dateKey)
+            && ((isOwner(userId) && existing().ownerId == request.auth.uid) || isAdmin());
+
+          allow create: if isVerifiedUser()
+            && isValidId(userId)
+            && isValidDateKey(dateKey)
+            && isValidId(entryId)
+            && isOwner(userId)
+            && isValidQueueEntry(incoming(), userId, dateKey)
+            && incoming().status == 'Menunggu'
+            && incoming().calledCount == 0
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/queueDays/$(dateKey));
+
+          allow update: if isVerifiedUser()
+            && isValidId(userId)
+            && isValidDateKey(dateKey)
+            && isValidId(entryId)
+            && isValidQueueEntry(incoming(), userId, dateKey)
+            && incoming().ownerId == existing().ownerId
+            && incoming().dateKey == existing().dateKey
+            && incoming().queueNumber == existing().queueNumber
+            && incoming().sequence == existing().sequence
+            && incoming().serviceType == existing().serviceType
+            && incoming().sourceMethod == existing().sourceMethod
+            && incoming().rawBarcode == existing().rawBarcode
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (isOwner(userId) || isAdmin())
+            && (
+              // Action: Call next / Recall
+              ((existing().status == 'Menunggu' || existing().status == 'Dipanggil')
+                && incoming().status == 'Dipanggil'
+                && incoming().calledCount == existing().calledCount + 1
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'calledCount', 'updatedAt']))
+              // Action: Complete
+              || ((existing().status == 'Menunggu' || existing().status == 'Dipanggil')
+                && incoming().status == 'Selesai'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+              // Action: Cancel
+              || ((existing().status == 'Menunggu' || existing().status == 'Dipanggil')
+                && incoming().status == 'Batal'
+                && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+              // Action: Edit patient details before terminal status
+              || ((existing().status == 'Menunggu' || existing().status == 'Dipanggil')
+                && incoming().status == existing().status
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'namaPasien',
+                  'noRm',
+                  'tanggalLahir',
+                  'poliUnit',
+                  'jenisPenjamin',
+                  'catatan',
+                  'updatedAt'
+                ]))
+              // Admin correction override
+              || (isAdmin()
+                && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'status',
+                  'calledCount',
+                  'namaPasien',
+                  'noRm',
+                  'tanggalLahir',
+                  'poliUnit',
+                  'jenisPenjamin',
+                  'catatan',
+                  'updatedAt'
+                ]))
+            );
+
+          allow delete: if isValidId(userId)
+            && isValidDateKey(dateKey)
+            && isValidId(entryId)
+            && (isOwner(userId) || isAdmin());
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #f6f8f9;
+    color: #0f172a;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid #0f766e;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Override html5-qrcode default UI chrome so the camera viewport stays clean */
+#qr-reader,
+#patient-qr-reader,
+#patient-barcode-reader {
+  border: none !important;
+  padding: 0 !important;
+}
+
+#qr-reader video,
+#patient-qr-reader video,
+#patient-barcode-reader video {
+  width: 100% !important;
+  height: auto !important;
+  border-radius: 0.5rem;
+  object-fit: cover;
+}
+
+#patient-qr-reader video {
+  height: 100% !important;
+  border-radius: 0.75rem;
+}
+
+#qr-reader__scan_region,
+#patient-qr-reader__scan_region,
+#patient-barcode-reader__scan_region {
+  min-height: 220px;
+}
+
+#qr-reader__dashboard_section_csr,
+#qr-reader__dashboard_section_swaplink,
+#patient-qr-reader__dashboard_section_csr,
+#patient-qr-reader__dashboard_section_swaplink,
+#patient-barcode-reader__dashboard_section_csr,
+#patient-barcode-reader__dashboard_section_swaplink {
+  display: none !important;
+}
+
+@media print {
+  @page {
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-ticket {
+    width: 78mm;
+    margin: 0 auto;
+    padding: 4mm;
+    border: 1px dashed #334155 !important;
+    box-shadow: none !important;
+  }
+
+  .print-report {
+    width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

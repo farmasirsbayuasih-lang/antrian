@@ -37,7 +37,7 @@ export function QrGeneratorView({ onOpenPatientPanel }: QrGeneratorViewProps) {
 
   const presetLabel =
     preset === 'Racikan'
-      ? 'Antrian Racikan (Seri B)'
+      ? 'Antrian Racikan (Seri R)'
       : 'Antrian Non-Racikan (Seri A)';
 
   const handleCopyLink = async () => {
@@ -194,7 +194,7 @@ export function QrGeneratorView({ onOpenPatientPanel }: QrGeneratorViewProps) {
                 {(
                   [
                     { id: 'Non-Racikan', label: 'Non-Racikan', desc: 'Langsung Seri A' },
-                    { id: 'Racikan', label: 'Racikan', desc: 'Langsung Seri B' },
+                    { id: 'Racikan', label: 'Racikan', desc: 'Langsung Seri R' },
                   ] as const
                 ).map((opt) => (
                   <button

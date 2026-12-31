@@ -257,7 +257,6 @@ function MainApp() {
               onTicketReady={() => {
                 void refreshDaysIndex();
               }}
-              onOpenTicket={(entry) => setTicketModalEntry(entry)}
             />
           </main>
         </div>
@@ -414,11 +413,16 @@ function MainApp() {
       <TicketModal
         entry={ticketModalEntry}
         unitName="Instalasi Farmasi"
+        minimal={panelMode === 'pasien'}
         onClose={() => setTicketModalEntry(null)}
       />
 
       {/* Print-only thermal ticket layout */}
-      <PrintableTicket entry={ticketModalEntry} unitName="Instalasi Farmasi" />
+      <PrintableTicket
+        entry={ticketModalEntry}
+        unitName="Instalasi Farmasi"
+        minimal={panelMode === 'pasien'}
+      />
 
       {/* Inline Toast Feedback */}
       {toast && (

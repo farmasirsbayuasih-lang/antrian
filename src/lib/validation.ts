@@ -4,7 +4,7 @@ import type { PenjaminType, QueueEntryDraft, ServiceType } from '../types/queue'
 export const BLUEPRINT_LIMITS = {
   idPattern: /^[a-zA-Z0-9_-]+$/,
   dateKeyPattern: /^\d{4}-\d{2}-\d{2}$/,
-  queueNumberPattern: /^[ABP]-\d{3,4}$/,
+  queueNumberPattern: /^[ARP]-\d{3,4}$/,
   noRmMaxLength: 40,
   namaPasienMaxLength: 160,
   tanggalLahirMaxLength: 32,
@@ -60,8 +60,8 @@ export function formatTimeId(ts: string | number | null | undefined): string {
   }).format(date);
 }
 
-export function getServicePrefix(serviceType: ServiceType): 'A' | 'B' | 'P' {
-  if (serviceType === 'Racikan') return 'B';
+export function getServicePrefix(serviceType: ServiceType): 'A' | 'R' | 'P' {
+  if (serviceType === 'Racikan') return 'R';
   if (serviceType === 'Prioritas') return 'P';
   return 'A';
 }

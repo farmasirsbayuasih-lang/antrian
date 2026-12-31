@@ -112,6 +112,19 @@ function sortEntriesDesc(list: QueueEntry[]): QueueEntry[] {
   });
 }
 
+export function previewNextQueueNumber(
+  dateKey: string,
+  serviceType: 'Non-Racikan' | 'Racikan',
+): string {
+  const daysMap = readDaysMap();
+  const prevDay = daysMap[dateKey];
+  const nextSeq =
+    serviceType === 'Racikan'
+      ? (prevDay?.lastSeqRacikan ?? 0) + 1
+      : (prevDay?.lastSeqNonRacikan ?? 0) + 1;
+  return formatQueueNumber(serviceType, nextSeq);
+}
+
 export async function issueQueueTicket(rawDraft: QueueEntryDraft): Promise<QueueEntry> {
   const draft = sanitizeDraft(rawDraft);
   const validationError = validateDraft(draft);

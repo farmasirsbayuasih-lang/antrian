@@ -652,7 +652,7 @@ export function ScannerWorkspace({
                     <span className="font-mono font-semibold text-slate-900">A-001</span> · Non-Racikan (resep jadi)
                   </p>
                   <p>
-                    <span className="font-mono font-semibold text-slate-900">B-001</span> · Racikan (puyer / kapsul racik)
+                    <span className="font-mono font-semibold text-slate-900">R-001</span> · Racikan (puyer / kapsul racik)
                   </p>
                   <p>
                     <span className="font-mono font-semibold text-slate-900">P-001</span> · Prioritas (IGD / cito / lansia)
@@ -832,7 +832,7 @@ export function ScannerWorkspace({
                     className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900"
                   >
                     <option value="Non-Racikan">Non-Racikan (Seri A)</option>
-                    <option value="Racikan">Racikan (Seri B)</option>
+                    <option value="Racikan">Racikan (Seri R)</option>
                     <option value="Prioritas">Prioritas (Seri P)</option>
                   </select>
                 </div>

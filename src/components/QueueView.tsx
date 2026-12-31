@@ -200,7 +200,7 @@ export function QueueView({
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            <span>Racikan (B)</span>
+            <span>Racikan (R)</span>
             <span className="font-mono text-[11px] opacity-80 tabular-nums">
               {serviceCounts.racikan}
             </span>

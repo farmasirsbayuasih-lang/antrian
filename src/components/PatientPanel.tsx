@@ -5,20 +5,22 @@ import {
   Camera,
   CameraOff,
   CheckCircle2,
+  Download,
   Loader2,
-  Printer,
   QrCode,
   RotateCcw,
   ScanLine,
   Upload,
 } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
 import { compressImageForOcr, playBeep } from '../lib/imageUtils';
-import { issueQueueTicket, updateTicketFromPatientBarcode } from '../lib/queueService';
+import {
+  issueQueueTicket,
+  previewNextQueueNumber,
+  updateTicketFromPatientBarcode,
+} from '../lib/queueService';
 import {
   BLUEPRINT_LIMITS,
   formatDateId,
-  formatTimeId,
   parseStructuredQrPayload,
 } from '../lib/validation';
 import type { ExtractedLabelResult, PenjaminType, QueueEntry } from '../types/queue';
@@ -29,7 +31,6 @@ interface PatientPanelProps {
   activeDate: string;
   defaultServiceType?: 'Non-Racikan' | 'Racikan';
   onTicketReady: (entry: QueueEntry) => void;
-  onOpenTicket: (entry: QueueEntry) => void;
 }
 
 const SUPPORTED_FORMATS = [
@@ -49,7 +50,6 @@ export function PatientPanel({
   activeDate,
   defaultServiceType,
   onTicketReady,
-  onOpenTicket,
 }: PatientPanelProps) {
   const [step, setStep] = useState<PatientStep>('qr');
   const [currentTicket, setCurrentTicket] = useState<QueueEntry | null>(null);
@@ -530,22 +530,97 @@ export function PatientPanel({
     );
   }
 
+  const downloadQueueNumberPng = (ticket: QueueEntry) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 760;
+    canvas.height = 680;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Clean white card background
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle outer border and top accent bar
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
+    ctx.fillStyle = '#0F766E';
+    ctx.fillRect(36, 36, canvas.width - 72, 16);
+
+    // Label
+    ctx.fillStyle = '#64748B';
+    ctx.textAlign = 'center';
+    ctx.font = '600 28px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText('Nomor Antrian', canvas.width / 2, 150);
+
+    // Queue Number
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 136px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillText(ticket.queueNumber, canvas.width / 2, 305);
+
+    // Divider line
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(96, 375);
+    ctx.lineTo(canvas.width - 96, 375);
+    ctx.stroke();
+
+    // Nama Pasien & Poli (no QR)
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#64748B';
+    ctx.font = '500 24px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText('Nama Pasien', 96, 445);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 28px "Plus Jakarta Sans", system-ui, sans-serif';
+    const displayNama = ticket.namaPasien.length > 28
+      ? `${ticket.namaPasien.slice(0, 27)}…`
+      : ticket.namaPasien;
+    ctx.fillText(displayNama, canvas.width - 96, 445);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#64748B';
+    ctx.font = '500 24px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText('Poli', 96, 515);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '600 28px "Plus Jakarta Sans", system-ui, sans-serif';
+    const poliVal = ticket.poliUnit || '-';
+    const displayPoli = poliVal.length > 28 ? `${poliVal.slice(0, 27)}…` : poliVal;
+    ctx.fillText(displayPoli, canvas.width - 96, 515);
+
+    const pngUrl = canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.href = pngUrl;
+    link.download = `antrian-${ticket.queueNumber}.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   // STEP 2: BARCODE PASIEN SCAN + AUTO-DETECTED FIELDS + RACIKAN / NON-RACIKAN
   if (step === 'barcode' && currentTicket) {
+    const upcomingQueueNumber =
+      serviceType === currentTicket.serviceType
+        ? currentTicket.queueNumber
+        : previewNextQueueNumber(currentTicket.dateKey, serviceType);
+
     return (
       <div className="w-full max-w-2xl mx-auto px-4 py-8 space-y-6">
-        {/* Newly issued queue number banner */}
+        {/* Live preview of exact queue number the patient will receive */}
         <div className="bg-white border border-slate-200 rounded-2xl px-6 py-5 flex items-center justify-between gap-4">
           <div>
             <p className="text-xs font-medium text-teal-700">
-              QR berhasil discan · Nomor Antrian Anda
+              Nomor Antrian yang Akan Didapat · {serviceType}
             </p>
             <p className="text-xs text-slate-500 mt-0.5">
               {formatDateId(currentTicket.dateKey)}
             </p>
           </div>
           <span className="font-mono text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 tabular-nums">
-            {currentTicket.queueNumber}
+            {upcomingQueueNumber}
           </span>
         </div>
 
@@ -747,7 +822,7 @@ export function PatientPanel({
                   }`}
                 >
                   <p className="text-sm font-bold">Racikan</p>
-                  <p className="text-xs opacity-80 mt-0.5">Puyer / kapsul · Seri B</p>
+                  <p className="text-xs opacity-80 mt-0.5">Puyer / kapsul · Seri R</p>
                 </button>
               </div>
             </div>
@@ -781,71 +856,41 @@ export function PatientPanel({
     );
   }
 
-  // STEP 3: FINAL TICKET CONFIRMATION
+  // STEP 3: FINAL DISPLAY (NO QR — ONLY NOMOR ANTRIAN, NAMA PASIEN, AND POLI)
   if (step === 'done' && currentTicket) {
-    const qrPayload = JSON.stringify({
-      antrian: currentTicket.queueNumber,
-      tgl: currentTicket.dateKey,
-      rm: currentTicket.noRm,
-      nama: currentTicket.namaPasien,
-      layanan: currentTicket.serviceType,
-    });
-
     return (
       <div className="min-h-[calc(100vh-80px)] flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-6">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-              <CheckCircle2 className="w-4 h-4" />
-              <span>Nomor Antrian Siap</span>
-            </div>
-            <p className="text-xs text-slate-500">{formatDateId(currentTicket.dateKey)}</p>
-          </div>
-
-          <div className="py-5 border-y border-slate-200">
-            <p className="text-xs font-medium text-slate-500">{currentTicket.serviceType}</p>
-            <p className="font-mono text-6xl font-bold tracking-tight text-slate-900 tabular-nums mt-1">
+          <div className="py-6 border-y border-slate-200">
+            <p className="text-xs font-medium text-slate-500">Nomor Antrian</p>
+            <p className="font-mono text-6xl font-bold tracking-tight text-slate-900 tabular-nums mt-2">
               {currentTicket.queueNumber}
             </p>
           </div>
 
-          <div className="flex justify-center">
-            <div className="p-3 bg-white border border-slate-200 rounded-xl">
-              <QRCodeSVG value={qrPayload} size={136} level="M" />
+          <div className="text-left text-sm space-y-3">
+            <div className="flex justify-between gap-4">
+              <span className="text-slate-500 shrink-0">Nama Pasien</span>
+              <span className="font-semibold text-slate-900 text-right">
+                {currentTicket.namaPasien}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-slate-500 shrink-0">Poli</span>
+              <span className="font-semibold text-slate-900 text-right">
+                {currentTicket.poliUnit || '-'}
+              </span>
             </div>
           </div>
 
-          <div className="text-left text-xs space-y-2 border-t border-slate-100 pt-4">
-            <div className="flex justify-between gap-3">
-              <span className="text-slate-500">Nama Pasien</span>
-              <span className="font-semibold text-slate-900 text-right">{currentTicket.namaPasien}</span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-slate-500">No. RM</span>
-              <span className="font-mono font-semibold text-slate-900 tabular-nums">{currentTicket.noRm}</span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-slate-500">Poli / Unit</span>
-              <span className="text-slate-800 text-right">{currentTicket.poliUnit || '-'}</span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-slate-500">Tanggal Lahir</span>
-              <span className="text-slate-800">{currentTicket.tanggalLahir || '-'}</span>
-            </div>
-            <div className="flex justify-between gap-3">
-              <span className="text-slate-500">Waktu</span>
-              <span className="font-mono text-slate-800 tabular-nums">{formatTimeId(currentTicket.createdAt)} WIB</span>
-            </div>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
+          <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
             <button
               type="button"
-              onClick={() => onOpenTicket(currentTicket)}
+              onClick={() => downloadQueueNumberPng(currentTicket)}
               className="w-full sm:flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 rounded-xl transition-colors whitespace-nowrap"
             >
-              <Printer className="w-4 h-4" />
-              Cetak Tiket
+              <Download className="w-4 h-4" />
+              Download Nomor Antrian
             </button>
             <button
               type="button"
